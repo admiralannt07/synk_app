@@ -5,6 +5,7 @@ import '../services/spotify_service.dart';
 import '../widgets/aurora_background.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/glass_container.dart';
+import '../services/emotion_service.dart';
 
 class EmotionSearchScreen extends StatefulWidget {
   final Function() onBackPressed;
@@ -23,9 +24,12 @@ class EmotionSearchScreen extends StatefulWidget {
 class _EmotionSearchScreenState extends State<EmotionSearchScreen> {
   final TextEditingController _emotionController = TextEditingController();
   final SpotifyService _spotifyService = SpotifyService();
+  final EmotionService _emotionService = EmotionService();
   List<Map<String, dynamic>> _searchResults = [];
   bool _isSearching = false;
   String _lastSearchQuery = '';
+  String? _predictedEmotion;
+  List<Map<String, dynamic>> _emotionScores = [];
 
   @override
   void dispose() {
@@ -39,13 +43,27 @@ class _EmotionSearchScreenState extends State<EmotionSearchScreen> {
     setState(() {
       _isSearching = true;
       _lastSearchQuery = _emotionController.text;
+      _predictedEmotion = null;
+      _emotionScores = [];
     });
     
-    final results = await _spotifyService.searchSongsByEmotion(_emotionController.text);
+    // 1) Klasifikasi emosi menggunakan Hugging Face
+    final predictions = await _emotionService.classifyEmotion(_emotionController.text);
+    String? topLabel;
+    if (predictions.isNotEmpty) {
+      predictions.sort((a, b) => (b['score'] as double).compareTo(a['score'] as double));
+      topLabel = predictions.first['label'] as String;
+    }
+
+    // 2) Cari lagu di Spotify berdasarkan emosi hasil klasifikasi (fallback ke input teks jika null)
+    final effectiveEmotion = topLabel ?? _emotionController.text;
+    final results = await _spotifyService.searchSongsByEmotion(effectiveEmotion);
     
     setState(() {
       _searchResults = results;
       _isSearching = false;
+      _predictedEmotion = topLabel;
+      _emotionScores = predictions;
     });
   }
 
@@ -117,6 +135,18 @@ class _EmotionSearchScreenState extends State<EmotionSearchScreen> {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  if (_predictedEmotion != null)
+                    Center(
+                      child: Text(
+                        'Prediksi emosi: ${_predictedEmotion!}',
+                        style: GoogleFonts.montserrat(
+                          color: AppTheme.lightSlateGrey,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

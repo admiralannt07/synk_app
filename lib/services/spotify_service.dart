@@ -72,17 +72,26 @@ class SpotifyService {
     }
   }
 
-  // Analisis sentimen (simulasi)
-  // Dalam implementasi nyata, ini akan terhubung ke model sentimen
+  // Pencarian berdasarkan emosi (menggunakan pemetaan kata kunci)
+  // Sekarang mendukung label dari model HF: sadness, joy, love, anger, fear, surprise
   Future<List<Map<String, dynamic>>> searchSongsByEmotion(String emotion) async {
-    // Kata kunci berdasarkan emosi
+    // Kata kunci berdasarkan emosi dan sinonim
     Map<String, String> emotionKeywords = {
+      // Emosi bawaan aplikasi
       'happy': 'happy upbeat cheerful',
       'sad': 'sad melancholy heartbreak',
       'angry': 'angry rage intense',
       'calm': 'calm peaceful relaxing',
       'energetic': 'energetic dance party',
       'romantic': 'love romantic passion',
+      // Label dari model HF
+      'joy': 'happy upbeat cheerful',
+      'sadness': 'sad melancholy heartbreak',
+      'love': 'love romantic passion',
+      'anger': 'angry rage intense',
+      // Untuk fear dan surprise tidak ada padanan langsung; gunakan kata kunci umum
+      'fear': 'anxious ambient mellow calm',
+      'surprise': 'adventure energetic upbeat',
     };
 
     // Tentukan kata kunci pencarian berdasarkan emosi
